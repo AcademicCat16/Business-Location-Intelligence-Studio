@@ -7,8 +7,8 @@ Verified December 1, 2026.
 | Repository | https://github.com/AcademicCat16/Business-Location-Intelligence-Studio |
 | Visibility | Public (unchanged) |
 | Branch | `main` |
-| Verified website commit | `bfd092efef2f89b97da678bb7b6ddbce9590062b` (version 1.1) |
-| Build | Success, GitHub Actions run 46608967047 (prompt checks, model checks, type check, build) |
+| Verified website commit | `44a4f655a05979f6fa2956af29fe70987501aa6c` (version 1.2) |
+| Build | Success, GitHub Actions run 46624247184 (prompt checks, model checks, type check, build) |
 | Deployment | Success, GitHub Pages with GitHub Actions as the source, HTTPS enforced |
 | Public website | https://academiccat16.github.io/Business-Location-Intelligence-Studio/ |
 
@@ -16,7 +16,7 @@ Later commits that change only documentation also trigger a deployment, but do n
 
 ## Production testing
 
-The full browser test ran against the public website: 761 checks passed, 0 failed. It covered all pages at three widths, asset loading, KaTeX, 140 controls, the copy button on all 18 missions, the full journey to the finish screen, resume, the Journey Map, earlier progress, live map tiles, and error states. No console errors came from the site.
+The full browser test ran against the public website: 799 checks passed, 0 failed, on two consecutive runs. An earlier run right after deployment stopped with an exception that did not recur, and its cause was not captured. The test covered all pages at three widths, asset loading, KaTeX, 140 controls, the copy button on all 18 missions, the full journey to the finish screen, resume, the Journey Map, the workspace setup, earlier progress, live map tiles, and error states. No console errors came from the site.
 
 ## Privacy check
 
@@ -29,5 +29,5 @@ Staged files were listed and searched for emails, tokens, local user names, Offi
 
 ## Remaining instructor actions
 
-1. Run Mission 00 once in Codex before class. The prompts have not been run in Codex itself.
+1. Run Mission 00 once in your Codex app from a student-style folder. It was tested in the Codex command line on Windows.
 2. Decide how students should submit the project folder and report.
