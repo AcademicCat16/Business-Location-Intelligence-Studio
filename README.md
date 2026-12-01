@@ -10,10 +10,10 @@ There are two separate environments.
 
 | | Where | What it does |
 |---|---|---|
-| A | This website (static, GitHub Pages) | Short lessons, equations, interactive demonstrations, copyable prompts, self-reported progress |
+| A | This website (static, GitHub Pages) | Short lessons, equations, interactive demonstrations, one copyable prompt per mission, self-reported progress |
 | B | Each student's own Codex environment | Reads the student's Venture Workspace, gathers public data, models, charts, and writes the final DOCX report |
 
-The website has no AI service, accounts, uploads, analytics, or database. Only mission checkmarks are saved, in the visitor's browser.
+The website has no AI service, accounts, uploads, analytics, or database. Only mission progress is saved, in the visitor's browser.
 
 ## Mission structure
 
@@ -24,18 +24,17 @@ The website has no AI service, accounts, uploads, analytics, or database. Only m
 | 3 Think Like a Location Scientist | 10 to 14 |
 | 4 Make Your Investment Decision | 15 to 17 |
 
-- **Express Journey:** seven checkpoint prompts (E1 to E7) for a class session. Independent of the individual prompts.
-- **Full Expedition:** 18 mission prompts (M00 to M17).
-- **The Science:** 21 quantitative models with references, 12 of them with small demonstrations.
+- **One journey:** students go from Mission 00 to Mission 17 in order. The Journey Map lets anyone open any mission, and nothing is locked.
+- **The Science:** 21 quantitative models with references, 12 of them with small demonstrations. Each also appears inside its mission under Explore the Mathematics.
 
-Each page follows Learn, Visualize, Copy prompt, Investigate, Discover.
+Old addresses for the two earlier pathways lead to the home page, and earlier progress carries over.
 
 ## Student workflow
 
-1. Open a mission or checkpoint on the website and try the demonstration.
+1. Select Start Your Journey. Each mission has four parts: Learn, Explore, Investigate with Codex, Continue.
 2. Copy the prompt into Codex, working in one folder for the whole project.
 3. Codex creates or resumes `Business_Location_Intelligence_Project` and saves data, charts, registers, and a local dashboard.
-4. The last prompt (M17 or E7) writes `09_Final_Report/Business_Location_Intelligence_Report.docx` for the Venture Workspace.
+4. Complete & Continue leads to the next mission. The last prompt (M17) writes `09_Final_Report/Business_Location_Intelligence_Report.docx` for the Venture Workspace.
 
 ## Local development
 
@@ -65,11 +64,11 @@ A push to `main` runs `.github/workflows/deploy.yml`, which checks, builds, and 
 ## Architecture
 
 ```
-src/content/    missions, Express checkpoints, science gallery (text and prompt specifications)
+src/content/    missions, science gallery, symbol guides, and express.ts (seven consolidated prompts kept for reference, not shown on the site) (text and prompt specifications)
 src/lib/        prompt engine, mathematical models, geography helpers, progress
 src/demos/      interactive demonstrations by chapter, small gallery demonstrations
 src/components/ chart kit, isometric city, terrain art, prompt box, live map
-src/pages/      home, missions, express, expedition, science, data
+src/pages/      home, missions, finish, science, data
 src/data/       bundled public Census data (rebuild with scripts/build_demo_data.py)
 pilot/          professor pilot on a fictional venture (writes to pilot_outputs/, not in Git)
 tests/          prompt, model, and browser tests

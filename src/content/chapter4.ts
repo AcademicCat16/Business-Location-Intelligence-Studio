@@ -86,7 +86,7 @@ export const chapter4: Mission[] = [
     prompt: {
       id: 'M17', title: 'Choose the Home of Your Business', report: true,
       objective: 'Audit everything completed, help me choose a location or operating alternative, and produce the final dashboard and a professional DOCX report for my Venture Workspace.',
-      reads: ['Every file in Business_Location_Intelligence_Project, starting with PROJECT_STATE.md, MISSION_LOG.csv, VENTURE_PROFILE.json, and the registers', 'All CSV results and all images in visualizations/', 'If I used the Express Journey, treat checkpoint outputs E1 to E6 as the completed research'],
+      reads: ['Every file in Business_Location_Intelligence_Project, starting with PROJECT_STATE.md, MISSION_LOG.csv, VENTURE_PROFILE.json, and the registers', 'All CSV results and all images in visualizations/', 'If files named E1 to E6 exist from an older consolidated version, treat them as the completed research'],
       tasks: [
         'Audit: list completed, partial, and missing missions. List available real data, estimated values, and important limitations. Do not rely on log entries alone. Confirm that each output file exists and opens.',
         'Do not regenerate missing research and present it as earlier work. If something is missing, say "Not completed".',

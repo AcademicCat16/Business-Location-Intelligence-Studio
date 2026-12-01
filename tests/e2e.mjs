@@ -1,7 +1,7 @@
-// Usage: node tests/e2e.mjs [baseUrl] [--shots]
+// Usage: node --experimental-strip-types tests/e2e.mjs [baseUrl] [--shots]
 // Drives an installed Chrome or Edge with playwright-core. Nothing is downloaded.
 import { chromium } from 'playwright-core'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 
 const base = process.argv.find(a => a.startsWith('http')) ?? 'http://localhost:4173/Business-Location-Intelligence-Studio/'
 const shots = process.argv.includes('--shots')
@@ -9,7 +9,7 @@ const dir = 'tests/screenshots'; mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', headless: true }).catch(() => chromium.launch({ channel: 'msedge', headless: true }))
 let pass = 0; const fails = []
 const ok = (c, msg) => { if (c) pass++; else { fails.push(msg); console.log('FAIL', msg) } }
-const routes = ['', 'express', 'expedition', 'science', 'data', ...Array.from({ length: 18 }, (_, i) => `mission/${i}`), ...Array.from({ length: 7 }, (_, i) => `express/${i + 1}`)]
+const routes = ['', 'science', 'data', 'finish', ...Array.from({ length: 18 }, (_, i) => `mission/${i}`)]
 
 async function open(w, h, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], ...opts })
@@ -66,27 +66,47 @@ for (const [w, h, label] of [[1440, 900, 'desktop'], [1180, 760, 'laptop'], [390
   ok(!errs.filter(e => !/tile|ERR_/.test(e)).length, 'console errors during interaction: ' + errs.slice(0, 2).join(' | ')); console.log(`${n} controls exercised`); await ctx.close()
 }
 
-// 3. Prompts: copy, expand, download on all 25
+// 3. Every mission: one structure, one prompt, one copy button, all mathematics reachable
 {
-  const { ctx, page } = await open(1280, 900)
-  for (const r of [...Array.from({ length: 18 }, (_, i) => `mission/${i}`), ...Array.from({ length: 7 }, (_, i) => `express/${i + 1}`)]) {
-    await go(page, r); const full = await page.$eval('.prompt pre', e => e.textContent)
-    await page.click('text=Copy Prompt'); await page.waitForSelector('text=Prompt copied'); const clip = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); ok(clip === full, `${r}: clipboard differs`); ok(full.includes('8. REQUIRED VISUALIZATIONS'), `${r}: no visualization section`)
-    const h0 = await page.$eval('.prompt pre', e => e.clientHeight); await page.click('text=Expand Full Prompt'); ok((await page.$eval('.prompt pre', e => e.clientHeight)) > h0, `${r}: expand`)
-    const [d] = await Promise.all([page.waitForEvent('download'), page.click('text=Download .txt')]); ok(readFileSync(await d.path(), 'utf8') === full, `${r}: download differs`)
+  const { ctx, page } = await open(1280, 900); const { MISSIONS } = await import('../src/content/index.ts'); const { MODELS } = await import('../src/content/gallery.ts'); const { buildPrompt } = await import('../src/lib/prompt.ts')
+  for (const m of MISSIONS) {
+    const r = 'mission/' + m.n; await go(page, r)
+    ok((await page.$$eval('.m-body > section > h2', a => a.map(e => e.textContent).join('|'))) === '1Learn|2Explore|3Investigate with Codex|4Continue', r + ': sections')
+    ok((await page.$$('.prompt pre')).length === 1 && (await page.locator('button', { hasText: 'Copy' }).count()) === 1, r + ': one prompt and one copy button')
+    ok((await page.$$('.btn.primary')).length === 2, r + ': exactly two primary buttons')
+    const full = await page.textContent('.prompt pre'); ok(full === buildPrompt(m.prompt), r + ': prompt text')
+    await page.click('text=Copy Codex Prompt'); await page.waitForSelector('text=Copied! Paste this into your Codex conversation.'); ok((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === full, r + ': clipboard')
+    ok(/REQUIRED VISUALIZATIONS/.test(full) && (m.n === 0 || /EFFICIENCY RULES/.test(full)), r + ': prompt rules')
+    const t = await page.textContent('.m-body'); ok(t.includes(m.big) && t.includes(m.research) && t.includes(m.demoTitle), r + ': lesson text')
+    ok((await page.textContent('.m-head')).includes(`Chapter ${m.ch} of 4`) && (await page.textContent('.jprog')).includes(`stop ${m.n + 1} of 18`), r + ': progress text')
+    await page.click('text=Explore the Mathematics'); await page.waitForTimeout(80)
+    ok((await page.$$('.eq')).length === m.eqs.length, r + ': all equations'); ok((await page.$$('.adv .models article')).length === MODELS.filter(x => x.mission === m.n).length, r + ': related models'); ok((await page.$$('.adv .katex')).length > 0, r + ': mathematics section has content'); ok(!(await page.$('.katex-error')), r + ': katex in mathematics')
   }
-  await ctx.close()
+  ok(/13 Data Sources/.test(await page.textContent('.prompt pre')) && /Business_Location_Intelligence_Report\.docx/.test(await page.textContent('.prompt pre')), 'final report instructions'); await ctx.close()
 }
 
-// 4. Progress persists and can be reset; clipboard failure is handled; links work
+// 4. The journey from start to finish
 {
-  const { ctx, page } = await open(1280, 900)
-  await go(page, 'mission/3'); await page.check('.done input'); await page.reload(); await page.waitForSelector('.done input'); ok(await page.isChecked('.done input'), 'progress persists')
-  await go(page, 'expedition'); ok((await page.textContent('.prog')).includes('1 of 18'), 'progress count'); page.on('dialog', d => d.accept()); await page.click('text=Reset checkmarks'); ok((await page.textContent('.prog')).includes('0 of 18'), 'progress reset')
-  const keys = await page.evaluate(() => Object.keys(localStorage)); ok(keys.length <= 1, 'only progress in localStorage: ' + keys)
-  await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('x')) } }); document.execCommand = () => false }); await page.reload(); await go(page, 'mission/1'); await page.click('text=Copy Prompt'); await page.waitForSelector('text=Your browser blocked copying'); await page.waitForTimeout(200); ok((await page.evaluate(() => getSelection().toString().length)) > 2000, 'clipboard fallback selects text')
-  await go(page, 'nowhere'); ok((await page.textContent('main')).includes('off the map'), 'unknown route'); await go(page, 'mission/99').catch(() => {}); ok((await page.textContent('main')).includes('No such mission'), 'unknown mission')
-  await ctx.close()
+  const { ctx, page, errs } = await open(1366, 768); await go(page, '')
+  ok((await page.$$('.btn')).length === 1 && (await page.textContent('.btn')) === 'Start Your Journey', 'home: one action, new student'); ok((await page.$$eval('main a', a => a.length)) === 1, 'home: one link'); ok((await page.$$('.over article')).length === 4, 'home: four chapters')
+  const b = await page.locator('.btn').boundingBox(); ok(b.y + b.height < 768, 'home: start button visible without scrolling')
+  await page.click('text=Start Your Journey'); await page.waitForSelector('h1 >> text=Meet Your Location'); ok(page.url().endsWith('#/mission/0'), 'starts at Mission 00'); ok(!(await page.$('text=Previous Mission')), 'no Previous on Mission 00')
+  for (let n = 0; n < 5; n++) { await page.click('.cont .btn'); await page.waitForFunction(k => location.hash === '#/mission/' + k, n + 1); await page.waitForTimeout(120); ok((await page.evaluate(() => scrollY)) < 5, `scrolls to top on ${n + 1}`) }
+  ok((await page.textContent('.jprog')).includes('5 completed'), 'count updates'); await page.reload(); await page.waitForSelector('.jprog'); ok((await page.textContent('.jprog')).includes('5 completed'), 'progress survives reload')
+  await page.click('text=Previous Mission'); await page.waitForFunction(() => location.hash === '#/mission/4'); ok(true, 'previous works')
+  await go(page, 'mission/12'); await go(page, ''); ok((await page.textContent('.btn')) === 'Continue Your Journey', 'home: returning student'); await page.click('text=Continue Your Journey'); await page.waitForFunction(() => location.hash === '#/mission/5'); ok(true, 'resumes at Mission 05, not at a peeked mission')
+  await page.click('text=View Journey Map'); ok((await page.$$('.jmap a')).length === 18 && (await page.$$('.jmap section')).length === 4, 'journey map lists everything'); ok((await page.$$('.jmap i.ok')).length === 5, 'journey map marks progress'); await page.screenshot({ path: dir + '/journey_map.png' }); await page.keyboard.press('Escape'); ok(!(await page.$('.jmap')), 'Escape closes map')
+  await page.click('text=View Journey Map'); await page.click('.jmap a >> nth=16'); await page.waitForFunction(() => location.hash === '#/mission/16'); await page.waitForTimeout(100); ok(!(await page.$('.jmap')), 'map closes after choice; future missions open')
+  await go(page, 'finish'); ok((await page.textContent('main')).includes('almost there'), 'finish waits for Mission 17')
+  await go(page, 'mission/17'); ok(!(await page.$('.cont .btn >> text=Complete')), 'no Complete & Continue on 17'); await page.click('.cont .btn'); await page.waitForSelector('.finish'); const t = await page.textContent('.finish'); ok(t.includes('Add your Business Location Intelligence Report to your Venture Workspace.') && t.includes('6 of 18'), 'partial finish is honest')
+  await go(page, 'mission/5'); for (let n = 5; n < 17; n++) { await page.click('.cont .btn'); await page.waitForFunction(k => location.hash === '#/mission/' + k, n + 1) } await page.click('.cont .btn'); await page.waitForSelector('.finish'); ok((await page.textContent('.finish')).includes('all 18 missions'), 'full finish'); await page.waitForTimeout(1500); await page.screenshot({ path: dir + '/finish.png' })
+  const keys = await page.evaluate(() => Object.keys(localStorage)); ok(keys.length === 1, 'only progress stored'); for (const r of ['express', 'express/3', 'expedition']) { await page.goto(base + '#/' + r); await page.waitForFunction(() => location.hash === '#/'); ok(true, 'old address ' + r) }
+  ok(!errs.filter(e => !/tile|ERR_/.test(e)).length, 'journey console: ' + errs[0]); await ctx.close()
+  // Version 1.0 progress carries over
+  const c = await open(1280, 900); await c.page.addInitScript(() => { if (!localStorage.length) localStorage.setItem('placelab-progress-v1', JSON.stringify({ M00: true, E2: true })) }); await go(c.page, ''); ok((await c.page.textContent('.cta')).includes('5 of 18'), 'old progress migrates'); await c.page.click('.btn'); await c.page.waitForFunction(() => location.hash === '#/mission/1'); ok(true, 'old progress resumes at first gap')
+  await c.page.evaluate(() => localStorage.setItem('placelab-progress-v1', '{broken')); await c.page.reload(); await go(c.page, ''); ok((await c.page.textContent('.btn')) === 'Start Your Journey', 'corrupt progress is ignored'); await c.ctx.close()
+  const d = await open(1280, 900); await d.page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('x')) } }); document.execCommand = () => false }); await go(d.page, 'mission/1'); await d.page.click('text=Copy Codex Prompt'); await d.page.waitForSelector('text=Your browser blocked copying'); await d.page.waitForTimeout(200); ok((await d.page.evaluate(() => getSelection().toString().length)) > 2000, 'clipboard fallback')
+  await go(d.page, 'nowhere'); ok((await d.page.textContent('main')).includes('off the map'), 'unknown route'); await d.page.goto(base + '#/mission/99'); await d.page.waitForSelector('text=No such mission'); ok(true, 'unknown mission'); await d.ctx.close()
 }
 // 5. City, live map, map failure, reduced motion, keyboard
 {

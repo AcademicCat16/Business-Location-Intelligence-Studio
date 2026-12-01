@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 
 /* Original procedural isometric city. One unit = one tile. */
 const TW = 42, TH = 21, ZH = 24
@@ -47,16 +46,16 @@ const B: B[] = [
 const VAN: B = { id: 'van', l: 'Mobile service', x: 4, y: 2.7, h: 1, q: 'How many jobs fit in a day of driving?', need: 'Service area, route time, vehicle base', m: 8, art: null }
 const van = (c: string) => { const o = 0; return <><Box x={o} y={0.1} w={0.62} d={0.34} h={0.46} z={0.1} c={c} roof="#fffdf7" /><Box x={0.62} y={0.1} w={0.24} d={0.34} h={0.3} z={0.1} c="#8fbee3" /></> }
 
-export function IsoCity() {
+export function IsoCity({ still = false }: { still?: boolean }) {
   const [sel, setSel] = useState('cafe'); const s = [...B, VAN].find(b => b.id === sel)!
   const X1 = 11.6, Y1 = 9.1
   const roadY = [2.45, 5.5], roadX = [2.6, 5.6, 8.45]
-  const pick = (b: B) => ({ role: 'button', tabIndex: 0, 'aria-label': `${b.l}. ${b.need}`, 'aria-pressed': b.id === sel, className: `bld ${b.id === sel ? 'on' : ''}`, onClick: () => setSel(b.id), onFocus: () => setSel(b.id), onKeyDown: (e: any) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel(b.id)) })
+  const pick = (b: B) => still ? { className: 'bld' } : ({ role: 'button', tabIndex: 0, 'aria-label': `${b.l}. ${b.need}`, 'aria-pressed': b.id === sel, className: `bld ${b.id === sel ? 'on' : ''}`, onClick: () => setSel(b.id), onFocus: () => setSel(b.id), onKeyDown: (e: any) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel(b.id)) })
   const order = [...B].sort((a, b) => a.x + a.y - (b.x + b.y))
   const r0 = P(0.2, roadY[0] + 0.15), r1 = P(X1 - 1.1, roadY[0] + 0.15)
   const pin = P(s.x + (s.id === 'van' ? 0 : 0.9), s.y + 0.9, s.h + 0.4)
   return <div className="city">
-    <svg viewBox="-410 -108 920 600" role="group" aria-label="Miniature city. Select a business to see what it needs from a place.">
+    <svg viewBox="-410 -108 920 600" role={still ? 'img' : 'group'} aria-label={still ? 'Miniature city' : 'Miniature city. Select a business to see what it needs from a place.'}>
       <ellipse cx={55} cy={300} rx={420} ry={170} fill="#bfe0cf" opacity={0.28} />
       <polygon points={pts([P(0, Y1), P(X1, Y1), P(X1, Y1, -0.7), P(0, Y1, -0.7)])} fill="#d9c9a3" /><polygon points={pts([P(X1, 0), P(X1, Y1), P(X1, Y1, -0.7), P(X1, 0, -0.7)])} fill="#c9b78d" />
       <polygon points={pts([P(0, 0), P(X1, 0), P(X1, Y1), P(0, Y1)])} fill="#dcebd2" />
@@ -68,8 +67,8 @@ export function IsoCity() {
       <g {...pick(VAN) as any}><g className="van" style={{ '--x0': `${r0[0]}px`, '--y0': `${r0[1]}px`, '--x1': `${r1[0]}px`, '--y1': `${r1[1]}px` } as any}>{van('#f2b285')}<title>Mobile service</title></g></g>
       {order.filter(b => b.y >= 2).map(b => { const [ox, oy] = P(b.x, b.y); const foot = P(0.9, 0.9); return <g key={b.id} {...pick(b) as any} transform={`translate(${ox},${oy})`}><polygon className="lot" points={pts([P(0, 0), P(2, 0), P(2, 1.85), P(0, 1.85)])} /><g className="lift">{b.art}</g><title>{b.l}</title><circle cx={foot[0]} cy={foot[1]} r={1} fill="none" /></g> })}
       {[[0.2, 6.2], [2.3, 8.5], [5.3, 8.6], [8.2, 8.6], [10.7, 5.2], [10.5, 8.6], [0.3, 8.7]].map(([x, y], i) => <Tree key={i} x={x} y={y} s={0.85} />)}
-      {s.id !== 'van' && <g className="pin" style={{ transform: `translate(${pin[0]}px,${pin[1]}px)` }} pointerEvents="none"><path d="M0,0c-11,-14 -15,-19 -15,-26a15,15 0 0 1 30,0c0,7 -4,12 -15,26z" fill="#d96a3a" stroke="#fffdf7" strokeWidth={3} /><circle cy={-26} r={5.500} fill="#fffdf7" /></g>}
+      {!still && s.id !== 'van' && <g className="pin" style={{ transform: `translate(${pin[0]}px,${pin[1]}px)` }} pointerEvents="none"><path d="M0,0c-11,-14 -15,-19 -15,-26a15,15 0 0 1 30,0c0,7 -4,12 -15,26z" fill="#d96a3a" stroke="#fffdf7" strokeWidth={3} /><circle cy={-26} r={5.500} fill="#fffdf7" /></g>}
     </svg>
-    <div className="city-card" aria-live="polite"><strong>{s.l}</strong><p>{s.q}</p><span>{s.need}</span><Link to={`/mission/${s.m}`}>See Mission {String(s.m).padStart(2, '0')}</Link></div>
+    {!still && <div className="city-card" aria-live="polite"><strong>{s.l}</strong><p>{s.q}</p><span>{s.need}</span></div>}
   </div>
 }

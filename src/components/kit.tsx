@@ -76,7 +76,8 @@ export function Stat({ label, value, note }: { label: string; value: ReactNode; 
   return <div className="stat"><span>{label}</span><strong>{value}</strong>{note && <small>{note}</small>}</div>
 }
 export type EvidenceKind = 'observed' | 'reported' | 'proxy' | 'assumption' | 'model' | 'simulated'
-export function Ev({ k, children }: { k: EvidenceKind; children?: ReactNode }) { return <span className={`ev ev-${k}`}>{children ?? k}</span> }
+export const EVS: Record<EvidenceKind, string> = { observed: 'Measured in the real world', reported: 'Published by someone, such as a listing', proxy: 'A stand-in for something not measured', assumption: 'A value you chose', model: 'The output of a formula', simulated: 'A hypothetical scenario' }
+export function Ev({ k, children }: { k: EvidenceKind; children?: ReactNode }) { return <span className={`ev ev-${k}`} title={EVS[k]}>{children ?? k}</span> }
 export function Note({ k, children }: { k: EvidenceKind; children: ReactNode }) { return <p className="src"><Ev k={k} /> <span>{children}</span></p> }
 export function Two({ controls, children }: { controls: ReactNode; children: ReactNode }) {
   return <div className="two"><div className="two-c">{controls}</div><div className="two-v">{children}</div></div>

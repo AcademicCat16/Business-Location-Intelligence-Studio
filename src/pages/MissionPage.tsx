@@ -1,10 +1,13 @@
-import { lazy, Suspense, useEffect } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CHAPTERS, MISSIONS, pad } from '../content/index.ts'
+import { MODELS } from '../content/gallery.ts'
+import { SYMBOLS } from '../content/symbols.ts'
 import { Terrain, Thumb } from '../components/art'
 import { Tex } from '../components/kit'
+import { ModelCard } from '../components/ModelCard'
 import { PromptBox } from '../components/PromptBox'
-import { toggle, useProgress } from '../lib/progress.ts'
+import { complete, countDone, nextStop, useProgress } from '../lib/progress.ts'
 import { RECIPE_LABELS } from '../lib/prompt.ts'
 
 const L = (f: () => Promise<any>, k: string) => lazy(() => f().then(m => ({ default: m[k] })))
@@ -16,31 +19,42 @@ const DEMOS: Record<string, React.LazyExoticComponent<any>> = {
   risk: L(c4, 'Risk'), stress: L(c4, 'Stress'), decision: L(c4, 'Decision'),
 }
 
-export function DoneBox({ id, word }: { id: string; word: string }) {
-  const p = useProgress()
-  return <div className="done"><label><input type="checkbox" checked={!!p[id]} onChange={() => toggle(id)} /><span>I finished this {word}</span></label><small>This is your own checkmark, saved only in this browser. It does not check your research.</small></div>
+export function MissionPage() {
+  const { n } = useParams(); const m = MISSIONS.find(x => String(x.n) === n || pad(x.n) === n); const p = useProgress(); const go = useNavigate()
+  useEffect(() => { if (m) document.title = `Mission ${pad(m.n)}: ${m.title} | PLACE LAB` }, [m])
+  if (!m) return <div className="wrap page"><h1>No such mission</h1><p>Missions run from 00 to 17. <Link to={nextStop(p)}>Return to your journey</Link></p></div>
+  return <Body key={m.n} n={m.n} done={countDone(p)} next={() => { complete(m.n); go(m.n === 17 ? '/finish' : `/mission/${m.n + 1}`) }} />
 }
 
-export function MissionPage() {
-  const { n } = useParams(); const m = MISSIONS.find(x => String(x.n) === n || pad(x.n) === n); const p = useProgress()
-  useEffect(() => { if (m) document.title = `Mission ${pad(m.n)}: ${m.title} | PLACE LAB` }, [m])
-  if (!m) return <div className="wrap page"><h1>No such mission</h1><p>Missions run from 00 to 17. <Link to="/expedition">See the list</Link>.</p></div>
-  const ch = CHAPTERS[m.ch - 1]; const Demo = DEMOS[m.demo]; const prev = MISSIONS[m.n - 1], next = MISSIONS[m.n + 1]
-  const core = m.eqs.filter(e => e.kind !== 'Advanced option'), adv = m.eqs.filter(e => e.kind === 'Advanced option')
-  const E = (e: typeof m.eqs[0]) => <div className="eq" key={e.name}><div className="eq-h"><strong>{e.name}</strong><span className={`kind ${e.kind === 'Teaching heuristic' ? 'heur' : ''}`}>{e.kind}</span></div><Tex tex={e.tex} block /><p>{e.say}</p></div>
-  return <article className={`mission ${ch.color}`} key={m.n}>
-    <header className="m-head"><Terrain seed={m.n + 1} w={1200} h={320} /><div className="wrap">
-      <p className="crumb"><Link to="/expedition">Chapter {m.ch}: {ch.title}</Link></p>
-      <h1><span>{pad(m.n)}</span>{m.title}</h1><p className="lead">{m.hook}</p>
-      <div className="dots" role="navigation" aria-label={`Mission ${m.n + 1} of 18`}>{MISSIONS.map(x => <Link key={x.n} to={`/mission/${x.n}`} aria-label={`Mission ${pad(x.n)}: ${x.title}`} aria-current={x.n === m.n ? 'page' : undefined} title={`${pad(x.n)} ${x.title}`} className={`${x.n === m.n ? 'now' : ''} ${p[x.prompt.id] ? 'ok' : ''}`} />)}</div>
+function Body({ n, done, next }: { n: number; done: number; next: () => void }) {
+  const m = MISSIONS[n], ch = CHAPTERS[m.ch - 1], Demo = DEMOS[m.demo], prev = MISSIONS[n - 1]
+  const [math, setMath] = useState(false)
+  const key = n === 10 ? 1 : 0, main = m.eqs[key], more = m.eqs.filter((_, i) => i !== key); // Mission 10 leads with Huff
+  const models = MODELS.filter(x => x.mission === n)
+  const E = (e: typeof main) => <div className="eq" key={e.name}><div className="eq-h"><strong>{e.name}</strong><span className={`kind ${e.kind === 'Teaching heuristic' ? 'heur' : ''}`}>{e.kind}</span></div><Tex tex={e.tex} block /><p>{e.say}</p></div>
+  return <article className={`mission ${ch.color}`}>
+    <header className="m-head"><Terrain seed={n + 1} w={1200} h={320} /><div className="wrap">
+      <p className="crumb">Chapter {m.ch} of 4: {ch.title}</p>
+      <h1><span>{pad(n)}</span>{m.title}</h1><p className="lead">{m.hook}</p>
+      <div className="jprog"><span>Mission {pad(n)}, stop {n + 1} of 18</span><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={18} aria-valuenow={done} aria-label="Missions completed"><i style={{ width: `${(100 * done) / 18}%` }} /></div><span>{done} completed</span></div>
     </div></header>
     <div className="wrap m-body">
-      <section className="split"><div><h2>The big idea</h2><p className="big-idea">{m.big}</p></div><div><h2>The science behind it</h2>{core.map(E)}{adv.length > 0 && <details className="adv"><summary>Advanced options ({adv.length})</summary><p className="hint">Worth recognizing. You do not need to derive or estimate these.</p>{adv.map(E)}</details>}<p className="hint">More in <Link to="/science">The Science Behind Location Intelligence</Link>.</p></div></section>
-      <section className="demo"><h2>See it in action</h2><h3>{m.demoTitle}</h3><p className="ask">{m.demoAsk}</p><div className="demo-c"><Suspense fallback={<p className="loading">Loading the demonstration</p>}><Demo /></Suspense></div></section>
-      <section><h2>Your research mission</h2><p className="lead2">{m.research}</p>{m.prompt.recipes.length > 0 && <div className="chips"><strong>Real-world sources:</strong>{m.prompt.recipes.map(r => <span key={r}>{RECIPE_LABELS[r]}</span>)}</div>}</section>
-      <section><h2>Codex mission prompt</h2><PromptBox spec={m.prompt} /></section>
-      <section><h2>What you will create</h2><div className="thumbs">{m.creates.map(c => <Thumb key={c.label} t={c.t} label={c.label} />)}</div><p className="hint">These are sketches. Your versions use your venture’s data, with each visual saved as an interactive page and a Word-ready image.</p></section>
-      <section><h2>Mission completion</h2><DoneBox id={m.prompt.id} word="mission" /></section>
-      <nav className="pn" aria-label="Previous and next mission">{prev ? <Link to={`/mission/${prev.n}`}><small>Previous</small>{pad(prev.n)} {prev.title}</Link> : <span />}{next ? <Link to={`/mission/${next.n}`} className="nx"><small>Next</small>{pad(next.n)} {next.title}</Link> : <Link to="/expedition" className="nx"><small>Finished</small>Back to all missions</Link>}</nav>
+      <section aria-labelledby="s1"><h2 id="s1"><i>1</i>Learn</h2>
+        <div className="split"><p className="big-idea">{m.big}</p>{E(main)}</div>
+        <details className="adv" onToggle={e => setMath(e.currentTarget.open)}><summary>Explore the Mathematics</summary>
+          <p className="hint">Optional depth. You do not need to derive or estimate these.</p>
+          {SYMBOLS[n] && <dl className="sym">{SYMBOLS[n].map(([t, d]) => <div key={t}><dt><Tex tex={t} /></dt><dd>{d}</dd></div>)}</dl>}
+          {more.length > 0 && <div className="more">{more.map(E)}</div>}
+          {math && models.length > 0 && <><h3>Cautions, references, and small demonstrations</h3><div className="models">{models.map(x => <ModelCard key={x.id} m={x} inMission />)}</div></>}
+        </details></section>
+      <section className="demo" aria-labelledby="s2"><h2 id="s2"><i>2</i>Explore</h2><h3>{m.demoTitle}</h3><p className="ask">{m.demoAsk}</p><div className="demo-c"><Suspense fallback={<p className="loading">Loading the demonstration</p>}><Demo /></Suspense></div></section>
+      <section aria-labelledby="s3"><h2 id="s3"><i>3</i>Investigate with Codex</h2><p className="lead2">{m.research}</p>
+        <div className="thumbs" aria-label="What you will create">{m.creates.map(c => <Thumb key={c.label} t={c.t} label={c.label} />)}</div>
+        <p className="hint">Sketches of what Codex will create from your venture’s data.{m.prompt.recipes.length > 0 && ` Possible sources: ${m.prompt.recipes.map(r => RECIPE_LABELS[r]).join(', ')}.`}</p>
+        <PromptBox spec={m.prompt} /></section>
+      <section className="cont" aria-labelledby="s4"><h2 id="s4"><i>4</i>Continue</h2>
+        <p>{n === 17 ? 'This is the end of your journey. When Codex has saved your report, finish here.' : `Next: ${MISSIONS[n + 1].title}`}</p>
+        <div className="cont-b">{prev ? <Link className="quiet" to={`/mission/${prev.n}`}>Previous Mission</Link> : <span />}<button type="button" className="btn primary big" onClick={next}>{n === 17 ? 'Finish My Journey' : 'Complete & Continue'}</button></div>
+        <p className="hint">Completion is your own mark, saved in this browser. It does not check your Codex results.</p></section>
     </div></article>
 }

@@ -1,6 +1,6 @@
 # Data Feasibility Report
 
-Tested December 1, 2026, from one computer, with bounded requests and no API keys.
+Tested for version 1.0 on December 1, 2026, from one computer, with bounded requests and no API keys.
 
 ## Tested
 

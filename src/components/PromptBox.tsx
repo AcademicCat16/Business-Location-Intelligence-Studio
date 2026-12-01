@@ -11,27 +11,17 @@ async function copyText(t: string) {
 
 export function PromptBox({ spec }: { spec: PromptSpec }) {
   const text = useMemo(() => buildPrompt(spec), [spec])
-  const [open, setOpen] = useState(false)
   const [state, setState] = useState<'idle' | 'ok' | 'fail'>('idle')
   const pre = useRef<HTMLPreElement>(null); const t = useRef<number>(0)
   const copy = async () => {
     const ok = await copyText(text); setState(ok ? 'ok' : 'fail'); clearTimeout(t.current)
-    if (ok) t.current = window.setTimeout(() => setState('idle'), 5000)
-    else { setOpen(true); setTimeout(() => { const r = document.createRange(); r.selectNodeContents(pre.current!); const s = getSelection()!; s.removeAllRanges(); s.addRange(r) }, 50) }
-  }
-  const download = () => {
-    const u = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); const a = document.createElement('a')
-    a.href = u; a.download = `PLACE_LAB_${spec.id}_prompt.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000)
+    if (ok) t.current = window.setTimeout(() => setState('idle'), 6000)
+    else setTimeout(() => { const r = document.createRange(); r.selectNodeContents(pre.current!); const s = getSelection()!; s.removeAllRanges(); s.addRange(r) }, 50)
   }
   return <div className="prompt">
-    <div className="prompt-h"><div><strong>{spec.id}: {spec.title}</strong><span>{text.split(/\s+/).length.toLocaleString()} words, complete and ready to paste into Codex</span></div>
-      <div className="prompt-b">
-        <button type="button" className="btn primary" onClick={copy}>{state === 'ok' ? 'Copied' : 'Copy Prompt'}</button>
-        <button type="button" className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Collapse Prompt' : 'Expand Full Prompt'}</button>
-        <button type="button" className="btn" onClick={download}>Download .txt</button>
-      </div></div>
-    <p className="prompt-s" role="status">{state === 'ok' ? 'Prompt copied. Open Codex in your project folder and paste it.' : state === 'fail' ? 'Your browser blocked copying. The prompt is selected below: press Ctrl+C or ⌘C, or use Download.' : ''}</p>
-    <pre ref={pre} className={open ? 'open' : ''} tabIndex={open ? 0 : -1} aria-label="Prompt text">{text}</pre>
-    {!open && <div className="fade" />}
+    <div className="prompt-h"><strong>{spec.title}</strong><button type="button" className="btn primary big" onClick={copy}>Copy Codex Prompt</button></div>
+    <p className={`prompt-s ${state}`} role="status">{state === 'ok' ? 'Copied! Paste this into your Codex conversation.' : state === 'fail' ? 'Your browser blocked copying. The prompt is selected below, so press Ctrl+C or ⌘C.' : ''}</p>
+    <pre ref={pre} tabIndex={0} aria-label="Codex prompt text, scrollable">{text}</pre>
+    <p className="prompt-i">Run the prompt in Codex, explore your results, and return here when you’re ready.</p>
   </div>
 }

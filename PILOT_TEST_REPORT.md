@@ -1,5 +1,16 @@
 # Pilot Test Report
 
+## Version 1.1, one guided journey (December 1, 2026)
+
+- 761 browser checks passed, 0 failed, on the local production build: every page at three widths, all 140 controls, one prompt and one copy button per mission, all equations reachable, the full journey from Mission 00 to the finish screen, resume, reload, Journey Map, old addresses, old progress, and error states.
+- Compared with version 1.0 (commit 212f304): lesson text, equations, demonstrations, gallery models, required visuals, required mathematics, quality rules, and output files are the same or extended. Demonstration code, data, and deployment settings were not changed.
+- Prompts were edited to reuse saved data. They passed the automatic checks but were not run again by Codex or another agent.
+- Removed by design: the prompt download and expand buttons, checkboxes, page dots, source chips, pathway pages, and top menu. The prompt is always visible and scrollable.
+
+The rest of this report describes version 1.0. Its E1 to E7 checkpoints are no longer shown to students.
+
+## Version 1.0
+
 December 1, 2026. All ventures are fictional. No student records were opened or used, and business categories are the generic list.
 
 ## Features implemented
