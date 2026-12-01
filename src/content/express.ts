@@ -12,6 +12,7 @@ export const EXPRESS: Express[] = [
       objective: `Read my Venture Workspace, create the project, profile the venture, define location requirements, and get my approval of a location strategy. ${LIGHT}`,
       reads: ['My Venture Workspace DOCX (ask me to attach it or name its path, and read only that document)', 'An existing Business_Location_Intelligence_Project folder, if there is one. Continue it and do not restart.'],
       tasks: [
+        'Also read text stored as Word equations (m:t elements inside m:oMath), because python-docx skips it: a range such as $10–20 can appear as "20". If a number looks cut off, check the XML. Extract the embedded images to a temporary folder outside the project, look at each one for facts such as chart values, materials, sizes, and names, and delete the copies. Report any image you could not view.',
         'Read the full DOCX and extract venture name, offering, business model, revenue streams, target segments, customer needs and research, value proposition, positioning, prices, unit costs, capacity, competitors, and distribution needs. Mark each stated, inferred, or missing, with the supporting section. Leave missing fields blank.',
         'Create the folders, registers, stable ID scheme, and dashboard described in PROJECT SETUP.',
         'Decide whether a physical location is necessary, useful, or unnecessary, and explain in two sentences. Treat digital, mobile, hybrid, B2B, and manufacturing ventures on their own terms.',

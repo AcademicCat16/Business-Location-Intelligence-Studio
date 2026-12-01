@@ -24,6 +24,8 @@ function chain(specs: typeof all, label: string) {
     if (s.visuals.length < 2) fail(s.id, 'fewer than two visualizations')
     if (!s.outputs.some(o => o.includes('visualizations/'))) fail(s.id, 'no visualization output')
     if (/undefined|TODO|\[object/.test(text)) fail(s.id, 'placeholder text')
+    if (!text.includes('parse_math')) fail(s.id, 'dollar sign rule')
+    if (s.setup && !['m:oMath', 'embedded images', 'inside a Git repository'].every(x => text.includes(x))) fail(s.id, 'setup safeguards')
     if (s.report && !['Executive Summary', '13 Data Sources', 'genuine Word file', 'page numbers'].every(x => text.includes(x))) fail(s.id, 'report specification')
     for (const r of s.reads) for (const f of r.match(fileRe) ?? []) if (!made.has(f) && !/ if present| or data\//.test(r)) fail(s.id, `${label}: reads ${f} that no earlier prompt writes`)
     for (const o of s.outputs) {
