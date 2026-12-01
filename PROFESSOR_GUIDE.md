@@ -9,6 +9,14 @@
 
 Timing is unpredictable. Public servers can be slow and Codex runs vary, so avoid promising that a run will finish within the period.
 
+## Student workspaces
+
+Ask each student to make an empty folder that is not inside a Git repository, open it in Codex, and save its path in Mission 00. Students do this once. The website cannot check that the folder exists. On shared computers, use Clear my progress and folder in the Journey Map.
+
+**Practice in your own folder too.** If you paste a student prompt while Codex has this website's folder open, the prompt should stop with WORKSPACE MISMATCH.
+
+Each student's dashboard is `Business_Location_Intelligence_Project/dashboard/index.html`. It opens by double-clicking, with no internet, and grows with each mission.
+
 ## One guided journey
 
 Students select Start Your Journey and follow one path from Mission 00 to Mission 17. Every mission has the same four parts, one prompt, and one Complete & Continue button. Returning students select Continue Your Journey.
@@ -30,7 +38,7 @@ Seven consolidated prompts from the first version remain in `src/content/express
 ## Expected deliverables
 
 - `Business_Location_Intelligence_Report.docx`, placed in the Venture Workspace under *Business Location and Distribution Strategy, Location Intelligence Studio*
-- `Business_Location_Intelligence_Dashboard.html` with the project folder (zip it so links work)
+- The project folder with `dashboard/index.html` (zip it so links work)
 - `Location_Research_Summary.md`, `Data_Source_Register.csv`, `Assumptions_Register.csv`
 
 ## Suggested assignment requirements
@@ -70,7 +78,11 @@ See `DATA_FEASIBILITY_REPORT.md` for what was tested.
 | Connecticut county codes fail | Use planning regions (09120, 09190) for ACS 2022 and later |
 | Map tiles blank in a saved HTML file | OpenStreetMap tiles may refuse pages opened from disk. Ask for the plain-background version |
 | Charts have no PNG copy | Ask Codex to redraw the figure in Matplotlib |
-| Codex cannot find the project | Open the folder that contains `Business_Location_Intelligence_Project` |
+| Codex says WORKSPACE MISMATCH | Open the student's own folder in Codex and paste the prompt again. The folder must not be inside a Git repository |
+| Codex cannot find the project | Check the folder in Mission 00 (Change folder), and open that folder in Codex |
+| The dashboard does not open by itself | Double-click `dashboard/index.html`. Codex could not open a browser in our pilot |
+| Codex has no Python | Expected on some computers. The prompts give another way to update the dashboard |
+| Mission stays partial | Codex is waiting for the student's choice. Reply with it, and Codex marks the mission complete |
 | Listing sites block access | Students open the links and paste the facts into the table Codex provides |
 
 ## Editing

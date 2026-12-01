@@ -40,7 +40,7 @@ export function App() {
     </main>
     <footer className="foot"><div className="wrap">
       <div><Logo /><p><strong>PLACE LAB</strong><br />MKTG 1101, Principles of Marketing</p></div>
-      <p>Your research runs in your own Codex environment and stays on your computer. Only your progress is saved here, in this browser.<br /><Link to="/science">Mathematics gallery</Link> <span aria-hidden="true">·</span> <Link to="/data">Data and evidence</Link></p>
+      <p>Your research runs in your own Codex environment and stays on your computer. Only your progress and folder path are saved, in this browser.<br /><Link to="/science">Mathematics gallery</Link> <span aria-hidden="true">·</span> <Link to="/data">Data and evidence</Link></p>
       <p>Maps © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Demographics: U.S. Census Bureau, ACS, via <a href="https://censusreporter.org" target="_blank" rel="noreferrer">Census Reporter</a>. Not endorsed or certified by the Census Bureau.</p>
     </div></footer>
     <TipHost />

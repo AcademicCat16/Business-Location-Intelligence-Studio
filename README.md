@@ -13,7 +13,7 @@ There are two separate environments.
 | A | This website (static, GitHub Pages) | Short lessons, equations, interactive demonstrations, one copyable prompt per mission, self-reported progress |
 | B | Each student's own Codex environment | Reads the student's Venture Workspace, gathers public data, models, charts, and writes the final DOCX report |
 
-The website has no AI service, accounts, uploads, analytics, or database. Only mission progress is saved, in the visitor's browser.
+The website has no AI service, accounts, uploads, analytics, or database. Only mission progress and the student's folder path are saved, in the visitor's browser.
 
 ## Mission structure
 
@@ -31,10 +31,15 @@ Old addresses for the two earlier pathways lead to the home page, and earlier pr
 
 ## Student workflow
 
-1. Select Start Your Journey. Each mission has four parts: Learn, Explore, Investigate with Codex, Continue.
+1. Create a folder on your own computer, open it in Codex, and save its path once in Mission 00. The path stays in the browser and is added to every copied prompt.
+2. Select Start Your Journey. Each mission has four parts: Learn, Explore, Investigate with Codex, Continue.
 2. Copy the prompt into Codex, working in one folder for the whole project.
 3. Codex creates or resumes `Business_Location_Intelligence_Project` and saves data, charts, registers, and a local dashboard.
 4. Complete & Continue leads to the next mission. The last prompt (M17) writes `09_Final_Report/Business_Location_Intelligence_Report.docx` for the Venture Workspace.
+
+## Student workspace and dashboard
+
+Every prompt begins with the student's folder, a list of things Codex must not do (change this website, commit, push, deploy, publish), and a read-only workspace check. If Codex is inside this repository, another Git repository, or the wrong folder, it stops with WORKSPACE MISMATCH and writes nothing. Mission 00 saves the dashboard page in `src/content/dashboardKit.ts` into the student's project, and every later mission adds data to the same page.
 
 ## Local development
 
@@ -52,6 +57,7 @@ npm run check:prompts   # 25 prompts: required sections, safeguards, file handof
 npm run check:models    # mathematics
 npm run build           # type check and build to dist/
 npm run preview         # http://localhost:4173/Business-Location-Intelligence-Studio/
+npm run test:dashboard  # student dashboard page, opened offline from disk
 npm run test:e2e        # browser tests, needs Chrome or Edge, run while preview is open
 ```
 
@@ -64,7 +70,7 @@ A push to `main` runs `.github/workflows/deploy.yml`, which checks, builds, and 
 ## Architecture
 
 ```
-src/content/    missions, science gallery, symbol guides, and express.ts (seven consolidated prompts kept for reference, not shown on the site) (text and prompt specifications)
+src/content/    missions, science gallery, symbol guides, and express.ts (seven consolidated prompts kept for reference, not shown on the site), the student dashboard page (dashboardKit.ts) (text and prompt specifications)
 src/lib/        prompt engine, mathematical models, geography helpers, progress
 src/demos/      interactive demonstrations by chapter, small gallery demonstrations
 src/components/ chart kit, isometric city, terrain art, prompt box, live map

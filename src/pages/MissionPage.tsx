@@ -7,6 +7,7 @@ import { Terrain, Thumb } from '../components/art'
 import { Tex } from '../components/kit'
 import { ModelCard } from '../components/ModelCard'
 import { PromptBox } from '../components/PromptBox'
+import { WorkspaceSetup } from '../components/WorkspaceSetup'
 import { complete, countDone, nextStop, useProgress } from '../lib/progress.ts'
 import { RECIPE_LABELS } from '../lib/prompt.ts'
 
@@ -39,6 +40,7 @@ function Body({ n, done, next }: { n: number; done: number; next: () => void }) 
       <div className="jprog"><span>Mission {pad(n)}, stop {n + 1} of 18</span><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={18} aria-valuenow={done} aria-label="Missions completed"><i style={{ width: `${(100 * done) / 18}%` }} /></div><span>{done} completed</span></div>
     </div></header>
     <div className="wrap m-body">
+      {n === 0 && <aside className="before" aria-labelledby="s0"><h2 id="s0">Before You Begin — Set Up Your Research Workspace</h2><p>Your personalized Location Intelligence Dashboard and research files will be created on your own computer. Choose a folder where you would like to save your project.</p><p>Create or select a dedicated folder for this activity, open that folder as your workspace in Codex, and paste its path here.</p><WorkspaceSetup /></aside>}
       <section aria-labelledby="s1"><h2 id="s1"><i>1</i>Learn</h2>
         <div className="split"><p className="big-idea">{m.big}</p>{E(main)}</div>
         <details className="adv" onToggle={e => setMath(e.currentTarget.open)}><summary>Explore the Mathematics</summary>
@@ -51,7 +53,7 @@ function Body({ n, done, next }: { n: number; done: number; next: () => void }) 
       <section aria-labelledby="s3"><h2 id="s3"><i>3</i>Investigate with Codex</h2><p className="lead2">{m.research}</p>
         <div className="thumbs" aria-label="What you will create">{m.creates.map(c => <Thumb key={c.label} t={c.t} label={c.label} />)}</div>
         <p className="hint">Sketches of what Codex will create from your venture’s data.{m.prompt.recipes.length > 0 && ` Possible sources: ${m.prompt.recipes.map(r => RECIPE_LABELS[r]).join(', ')}.`}</p>
-        <PromptBox spec={m.prompt} /></section>
+        <PromptBox spec={m.prompt} setupAbove={n === 0} /></section>
       <section className="cont" aria-labelledby="s4"><h2 id="s4"><i>4</i>Continue</h2>
         <p>{n === 17 ? 'This is the end of your journey. When Codex has saved your report, finish here.' : `Next: ${MISSIONS[n + 1].title}`}</p>
         <div className="cont-b">{prev ? <Link className="quiet" to={`/mission/${prev.n}`}>Previous Mission</Link> : <span />}<button type="button" className="btn primary big" onClick={next}>{n === 17 ? 'Finish My Journey' : 'Complete & Continue'}</button></div>

@@ -11,8 +11,10 @@ let pass = 0; const fails = []
 const ok = (c, msg) => { if (c) pass++; else { fails.push(msg); console.log('FAIL', msg) } }
 const routes = ['', 'science', 'data', 'finish', ...Array.from({ length: 18 }, (_, i) => `mission/${i}`)]
 
-async function open(w, h, opts = {}) {
+const WSP = 'C:\\Users\\Test Student\\Place Lab Research'
+async function open(w, h, opts = {}, ws = true) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'], ...opts })
+  if (ws) await ctx.addInitScript(p => { if (!sessionStorage.getItem('ws-set')) { sessionStorage.setItem('ws-set', '1'); localStorage.setItem('placelab-workspace-v1', p) } }, WSP)
   const page = await ctx.newPage(); const errs = []
   page.on('console', m => m.type() === 'error' && errs.push(m.text())); page.on('pageerror', e => errs.push('pageerror ' + e.message))
   page.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) errs.push(`${r.status()} ${r.url()}`) })
@@ -68,13 +70,13 @@ for (const [w, h, label] of [[1440, 900, 'desktop'], [1180, 760, 'laptop'], [390
 
 // 3. Every mission: one structure, one prompt, one copy button, all mathematics reachable
 {
-  const { ctx, page } = await open(1280, 900); const { MISSIONS } = await import('../src/content/index.ts'); const { MODELS } = await import('../src/content/gallery.ts'); const { buildPrompt } = await import('../src/lib/prompt.ts')
+  const { ctx, page } = await open(1280, 900); const { MISSIONS } = await import('../src/content/index.ts'); const { MODELS } = await import('../src/content/gallery.ts'); const { buildPrompt, personalize } = await import('../src/lib/prompt.ts')
   for (const m of MISSIONS) {
     const r = 'mission/' + m.n; await go(page, r)
     ok((await page.$$eval('.m-body > section > h2', a => a.map(e => e.textContent).join('|'))) === '1Learn|2Explore|3Investigate with Codex|4Continue', r + ': sections')
     ok((await page.$$('.prompt pre')).length === 1 && (await page.locator('button', { hasText: 'Copy' }).count()) === 1, r + ': one prompt and one copy button')
     ok((await page.$$('.btn.primary')).length === 2, r + ': exactly two primary buttons')
-    const full = await page.textContent('.prompt pre'); ok(full === buildPrompt(m.prompt), r + ': prompt text')
+    const full = await page.textContent('.prompt pre'); ok(full === personalize(buildPrompt(m.prompt), WSP, WSP + '\\Business_Location_Intelligence_Project') && full.includes('MY LOCAL WORKSPACE: ' + WSP) && !full.includes('{{') && !full.includes('NOT SET\n'), r + ': prompt text has the folder')
     await page.click('text=Copy Codex Prompt'); await page.waitForSelector('text=Copied! Paste this into your Codex conversation.'); ok((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n') === full, r + ': clipboard')
     ok(/REQUIRED VISUALIZATIONS/.test(full) && (m.n === 0 || /EFFICIENCY RULES/.test(full)), r + ': prompt rules')
     const t = await page.textContent('.m-body'); ok(t.includes(m.big) && t.includes(m.research) && t.includes(m.demoTitle), r + ': lesson text')
@@ -100,13 +102,30 @@ for (const [w, h, label] of [[1440, 900, 'desktop'], [1180, 760, 'laptop'], [390
   await go(page, 'finish'); ok((await page.textContent('main')).includes('almost there'), 'finish waits for Mission 17')
   await go(page, 'mission/17'); ok(!(await page.$('.cont .btn >> text=Complete')), 'no Complete & Continue on 17'); await page.click('.cont .btn'); await page.waitForSelector('.finish'); const t = await page.textContent('.finish'); ok(t.includes('Add your Business Location Intelligence Report to your Venture Workspace.') && t.includes('6 of 18'), 'partial finish is honest')
   await go(page, 'mission/5'); for (let n = 5; n < 17; n++) { await page.click('.cont .btn'); await page.waitForFunction(k => location.hash === '#/mission/' + k, n + 1) } await page.click('.cont .btn'); await page.waitForSelector('.finish'); ok((await page.textContent('.finish')).includes('all 18 missions'), 'full finish'); await page.waitForTimeout(1500); await page.screenshot({ path: dir + '/finish.png' })
-  const keys = await page.evaluate(() => Object.keys(localStorage)); ok(keys.length === 1, 'only progress stored'); for (const r of ['express', 'express/3', 'expedition']) { await page.goto(base + '#/' + r); await page.waitForFunction(() => location.hash === '#/'); ok(true, 'old address ' + r) }
+  const keys = await page.evaluate(() => Object.keys(localStorage)); ok(keys.filter(k => !/^placelab-(progress|workspace)-v1$/.test(k)).length === 0, 'only progress and folder stored'); for (const r of ['express', 'express/3', 'expedition']) { await page.goto(base + '#/' + r); await page.waitForFunction(() => location.hash === '#/'); ok(true, 'old address ' + r) }
   ok(!errs.filter(e => !/tile|ERR_/.test(e)).length, 'journey console: ' + errs[0]); await ctx.close()
   // Version 1.0 progress carries over
-  const c = await open(1280, 900); await c.page.addInitScript(() => { if (!localStorage.length) localStorage.setItem('placelab-progress-v1', JSON.stringify({ M00: true, E2: true })) }); await go(c.page, ''); ok((await c.page.textContent('.cta')).includes('5 of 18'), 'old progress migrates'); await c.page.click('.btn'); await c.page.waitForFunction(() => location.hash === '#/mission/1'); ok(true, 'old progress resumes at first gap')
+  const c = await open(1280, 900); await c.page.addInitScript(() => { if (!localStorage.getItem('placelab-progress-v1')) localStorage.setItem('placelab-progress-v1', JSON.stringify({ M00: true, E2: true })) }); await go(c.page, ''); ok((await c.page.textContent('.cta')).includes('5 of 18'), 'old progress migrates'); await c.page.click('.btn'); await c.page.waitForFunction(() => location.hash === '#/mission/1'); ok(true, 'old progress resumes at first gap')
   await c.page.evaluate(() => localStorage.setItem('placelab-progress-v1', '{broken')); await c.page.reload(); await go(c.page, ''); ok((await c.page.textContent('.btn')) === 'Start Your Journey', 'corrupt progress is ignored'); await c.ctx.close()
   const d = await open(1280, 900); await d.page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('x')) } }); document.execCommand = () => false }); await go(d.page, 'mission/1'); await d.page.click('text=Copy Codex Prompt'); await d.page.waitForSelector('text=Your browser blocked copying'); await d.page.waitForTimeout(200); ok((await d.page.evaluate(() => getSelection().toString().length)) > 2000, 'clipboard fallback')
   await go(d.page, 'nowhere'); ok((await d.page.textContent('main')).includes('off the map'), 'unknown route'); await d.page.goto(base + '#/mission/99'); await d.page.waitForSelector('text=No such mission'); ok(true, 'unknown mission'); await d.ctx.close()
+}
+// 4b. One-time workspace setup
+{
+  const { ctx, page, errs } = await open(1366, 768, {}, false); const sent = []
+  page.on('request', q => sent.push(q.url() + ' ' + (q.postData() ?? '') + ' ' + JSON.stringify(q.headers())))
+  await go(page, 'mission/0'); ok((await page.textContent('.before h2')) === 'Before You Begin — Set Up Your Research Workspace', 'setup title'); ok((await page.$$('input[type=text]')).length === 1, 'one text input'); ok((await page.getAttribute('.ws input', 'placeholder')) === 'Paste your local folder path here', 'placeholder'); ok(/C:\\Users/.test(await page.textContent('.ws-h')) && /\/Users\//.test(await page.textContent('.ws-h')), 'Windows and macOS examples')
+  await page.click('text=Copy Codex Prompt'); await page.waitForTimeout(150); ok(await page.evaluate(() => document.activeElement?.matches('.ws input')), 'copy guides to setup when missing'); ok((await page.textContent('.prompt-s')).includes('Save your workspace folder first'), 'says what to do'); ok((await page.textContent('.prompt pre')).includes('MY LOCAL WORKSPACE: NOT SET'), 'prompt shows NOT SET')
+  await page.fill('.ws input', 'Documents'); await page.click('text=Save folder'); ok((await page.textContent('.ws-e')).includes('full path'), 'explains a bad path')
+  await page.fill('.ws input', '/Users/ana/Business-Location-Intelligence-Studio'); await page.click('text=Save folder'); ok((await page.textContent('.ws-e')).includes('website folder'), 'refuses the website folder')
+  await page.fill('.ws input', '"D:\\Zed Folder\\Lab\\"'); await page.keyboard.press('Enter'); await page.waitForSelector('.ws-set'); ok((await page.textContent('.ws-set code')) === 'D:\\Zed Folder\\Lab', 'path cleaned and saved')
+  await page.click('text=Copy Codex Prompt'); await page.waitForSelector('text=Copied!'); let clip = await page.evaluate(() => navigator.clipboard.readText()); ok(clip.startsWith('STUDENT RESEARCH EXECUTION ENVIRONMENT') && clip.includes('MY RESEARCH PROJECT: D:\\Zed Folder\\Lab\\Business_Location_Intelligence_Project'), 'Windows path in copied prompt')
+  await page.reload(); await page.waitForSelector('.ws-set'); ok(true, 'path retained after reload'); await go(page, 'mission/9'); ok(!(await page.$('input[type=text]')) && (await page.textContent('.ws-set code')) === 'D:\\Zed Folder\\Lab', 'later missions reuse it quietly')
+  await page.click('text=Change folder'); await page.fill('.ws input', '/Users/ana/Zed Lab'); await page.click('text=Save folder'); await page.click('text=Copy Codex Prompt'); await page.waitForSelector('text=Copied!'); clip = await page.evaluate(() => navigator.clipboard.readText()); ok(clip.includes('MY RESEARCH PROJECT: /Users/ana/Zed Lab/Business_Location_Intelligence_Project') && !clip.includes('Zed Folder'), 'macOS path after change')
+  for (let k = 0; k < 18; k++) { await page.goto(base + '#/mission/' + k); await page.waitForFunction(x => document.title.includes('Mission ' + String(x).padStart(2, '0')), k); const t = await page.textContent('.prompt pre'); ok(t.startsWith('STUDENT RESEARCH EXECUTION ENVIRONMENT\nMY LOCAL WORKSPACE: /Users/ana/Zed Lab\n') && !t.includes('{{'), 'path in mission ' + k) }
+  ok(!sent.some(x => /zed/i.test(decodeURIComponent(x.replace(/%(?![0-9a-f]{2})/gi, '%25')))), 'path never sent in a request'); ok(!page.url().includes('Zed'), 'path not in address')
+  page.on('dialog', d => d.accept()); await page.click('text=View Journey Map'); await page.click('text=Clear my progress and folder'); await go(page, 'mission/3'); ok(await page.$('.ws-first input'), 'missing folder is asked for inside a later mission'); ok((await page.$$('.btn.primary')).length === 2, 'setup adds no primary button')
+  await page.click('text=Copy Codex Prompt'); ok(await page.evaluate(() => document.activeElement?.matches('.ws input')), 'later mission guides to its own input'); ok(!errs.filter(e => !/tile|ERR_/.test(e)).length, 'setup console ' + errs[0]); await ctx.close()
 }
 // 5. City, live map, map failure, reduced motion, keyboard
 {
