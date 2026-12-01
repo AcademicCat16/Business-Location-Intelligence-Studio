@@ -9,10 +9,6 @@
 
 The rest of this report describes version 1.0. Its E1 to E7 checkpoints are no longer shown to students.
 
-## Mission 00 practice run (December 1, 2026)
-
-Mission 00 was carried out once by Claude, not Codex, on an instructor-provided document. No identifying details are kept in this repository. It led to four prompt changes: read Word equation text, look at embedded images, stop chart tools from reading dollar signs as math, and never create the project inside a Git repository. The changed prompts passed the automatic checks and were not run again.
-
 ## Version 1.0
 
 December 1, 2026. All ventures are fictional. No student records were opened or used, and business categories are the generic list.
